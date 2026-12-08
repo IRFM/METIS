@@ -407,6 +407,17 @@ etot_st   = max(0,pi .* ag .* phys.ua .* trapz(v,(vt * v) .^ 3 .* fvn,2) .* vmin
 einj  = max(tjres,pi .* ag .* phys.ua .* trapz(v,(vt * v) .^ 3 .* fvn,2) ./ nmino  ./ phys.e) + tpara;
 
 
+% mask for tpara
+% backport from Dumont-Vu model imported as a correction of a bug preventing the
+% neutron flux to go to 0 when the ICRH power goes to 0:
+% D.36 + under Ecrit, the distribution become isotropic.
+% The bug was introduced when the model has been improved to better
+% reproduce JET measurements during ICRH phase of DT plasma.
+mask_tpara  = ((ones(size(ecrit)) * ev) > (ecrit * ones(size(ev))));
+tpara_th    = double(mask_tpara) .* (tpara * ones(size(ev))) + ...
+              double(~mask_tpara) .* (tjres* ones(size(ev)));
+
+
 % compute fusion power induced by ICRH
 switch option.gaz
     case {1,2,3,4}
@@ -423,7 +434,7 @@ switch option.gaz
 %                 svm_alt         = tsplinet(ones(size(svnbitd,1),1)*svs_td.eti,svnbitd,ones(size(svnbitd,1),1)*min(tjres',max(svs_td.eti)))';
 %
 
-                mev = (ones(size(tjres)) * ev) ./ phys.e +  tpara * ones(size(ev));
+                mev = (ones(size(tjres)) * ev) ./ phys.e +  tpara_th;
                 mtj = min(tjres,max(svs_td.eti)) * ones(size(ev));
                 svm = Ftd(mev(:),mtj(:));
                 svm(~isfinite(svm)) = 0;                
@@ -439,7 +450,7 @@ switch option.gaz
 %                 svnbidt     = tsplinet((svs_ft.enbi * ones(1,size(svs_dt.svnbidt,2)))',svs_dt.svnbidt', ((ev' ./ phys.e) * ones(1,size(svs_dt.svnbidt,2)))')';
 %                 svnbidt((ev ./ phys.e)> max(svs_dt.enbi),:) = 0;
 %                 svm_alt         = tsplinet(ones(size(svnbidt,1),1)*svs_dt.eti,svnbidt,ones(size(svnbidt,1),1)*min(tjres',max(svs_dt.eti)))';
-                mev = (ones(size(tjres)) * ev) ./ phys.e +  tpara * ones(size(ev));
+                mev = (ones(size(tjres)) * ev) ./ phys.e +  tpara_th;
                 mtj = min(tjres,max(svs_dt.eti)) * ones(size(ev));
                 svm = Fdt(mev(:),mtj(:));
                 svm(~isfinite(svm)) = 0;                
@@ -453,7 +464,7 @@ switch option.gaz
     case 5
         switch option.mino
             case 'He3'
-                mev = (ones(size(tjres)) * ev) ./ phys.e +  tpara * ones(size(ev));
+                mev = (ones(size(tjres)) * ev) ./ phys.e +  tpara_th;
                 mtj = min(tjres,max(svs_he3d.eti)) * ones(size(ev));
                 svm = Fhe3d(mev(:),mtj(:));
                 svm(~isfinite(svm)) = 0;
@@ -464,7 +475,7 @@ switch option.gaz
                 salpha_icrh(pm < 1e3) = 0;
                 warning('The fusion source induced by ICRH for D-He3 reaction has not yet been validated');                
             case 'D'
-                mev = (ones(size(tjres)) * ev) ./ phys.e +  tpara * ones(size(ev));
+                mev = (ones(size(tjres)) * ev) ./ phys.e +  tpara_th;
                 mtj = min(tjres,max(svs_dhe3.eti)) * ones(size(ev));
                 svm = Fdhe3(mev(:),mtj(:));
                 svm(~isfinite(svm)) = 0;
@@ -478,7 +489,7 @@ switch option.gaz
     case 11
        switch option.mino
            case 'H'
-                mev = (ones(size(tjres)) * ev) ./ phys.e +  tpara * ones(size(ev));
+                mev = (ones(size(tjres)) * ev) ./ phys.e +  tpara_th;
                 mtj = min(tjres,max(svs_pb.eti)) * ones(size(ev));
                 svm = Fpb(mev(:),mtj(:));
                 svm(~isfinite(svm)) = 0;
@@ -489,7 +500,7 @@ switch option.gaz
                 salpha_icrh(pm < 1e3) = 0;
                 warning('The fusion source induced by ICRH for p-B11 reaction has not yet been validated');
            case 'B11'
-                mev = (ones(size(tjres)) * ev) ./ phys.e +  tpara * ones(size(ev));
+                mev = (ones(size(tjres)) * ev) ./ phys.e +  tpara_th;
                 mtj = min(tjres,max(svs_bp.eti)) * ones(size(ev));
                 svm = Fbp(mev(:),mtj(:));
                 svm(~isfinite(svm)) = 0;
